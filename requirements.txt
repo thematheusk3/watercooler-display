@@ -1,0 +1,7 @@
+pyserial>=3.5
+pillow>=10
+psutil>=5.9
+nvidia-ml-py>=12
+numpy>=1.26
+av>=12
+pystray>=0.19; sys_platform == "win32"

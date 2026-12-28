@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WaterCooler Display
+Comment=Editor de temas do display do water cooler
+Exec=@DIR@/.venv/bin/python -m watercooler --open
+Path=@DIR@
+Icon=preferences-desktop-display
+Categories=Utility;

@@ -1,0 +1,14 @@
+[Unit]
+Description=WaterCooler Display (temas, sensores e editor web)
+Conflicts=proflow.service
+
+[Service]
+WorkingDirectory=@DIR@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@DIR@/.venv/bin/python -m watercooler --port 8960
+Restart=on-failure
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=default.target

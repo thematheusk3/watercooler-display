@@ -19,7 +19,8 @@ class Compositor:
         self.store = store
         self.sensors = sensors
         self.watcher = watcher
-        self._version = -1
+        self._version = None
+        self._draft = (0, None)  # (revisão, configuração em edição ainda não salva)
         self.cfg = None
         self.index = 0
         self._bag = []        # telas que faltam mostrar nesta volta do modo aleatório
@@ -36,11 +37,13 @@ class Compositor:
 
     # ---- configuração ------------------------------------------------------
     def _sync(self):
-        if self.store.version == self._version and self.cfg:
+        rev, draft = self._draft
+        version = (self.store.version, rev)
+        if version == self._version and self.cfg:
             return
         first = self.cfg is None
-        self._version = self.store.version
-        self.cfg = self.store.get()
+        self._version = version
+        self.cfg = draft or self.store.get()
         self._bag = []
         if first and self.cfg["rotate"] and self.cfg["shuffle"]:
             self.index = random.choice(self._enabled())
@@ -48,6 +51,14 @@ class Compositor:
         self._games.clear()
         if self.index >= len(self.cfg["screens"]):
             self.index, self.started = 0, time.time()
+
+    def set_draft(self, cfg):
+        """Mostra uma configuração sem gravar; None volta para a que está salva."""
+        self._draft = (self._draft[0] + 1, cfg)
+
+    @property
+    def has_draft(self):
+        return self._draft[1] is not None
 
     def _enabled(self):
         return [i for i, s in enumerate(self.cfg["screens"]) if s["enabled"]] or [0]

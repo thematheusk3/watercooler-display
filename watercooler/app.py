@@ -68,6 +68,7 @@ class Runner:
         self.on_status = lambda: None
         self._editor_seen = 0.0
         self._editor_pin = None
+        self._draft_seen = 0.0
         self._next_connect = 0.0
         self._lut, self._lut_for = None, None
         self._stop = threading.Event()
@@ -81,6 +82,14 @@ class Runner:
         """pin: índice da tela, "game:<chave>" ou None para seguir o normal."""
         self._editor_seen = time.time()
         self._editor_pin = pin
+
+    def preview(self, cfg):
+        """Mostra a configuração em edição sem salvar. Some sozinha se o editor for fechado."""
+        self._draft_seen = time.time()
+        self.compositor.set_draft(cfg)
+
+    def draft_seen(self):
+        self._draft_seen = time.time()
 
     @property
     def editor_active(self):
@@ -125,6 +134,8 @@ class Runner:
         while not self._stop.is_set():
             t0 = time.time()
             editing = self.editor_active
+            if self.compositor.has_draft and t0 - self._draft_seen > EDITOR_IDLE_S:
+                self.compositor.set_draft(None)
             if self.paused:
                 if self.display.connected:
                     self.display.close()

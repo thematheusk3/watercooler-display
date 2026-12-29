@@ -17,7 +17,7 @@ from PIL import Image
 
 from . import backgrounds, games
 from .config import (BG_TYPES, CARDS, CONFIG_DIR, FITS, FONTS, LAYOUTS, MAX_SCREENS, MEDIA_DIR, SCENE_KEYS, SCREEN_TYPES,
-                     media_kind, normalize_screen, safe_media_name)
+                     media_kind, normalize, normalize_screen, safe_media_name)
 from .dashboard import render_overlay
 from .themes import THEMES, theme_screen
 
@@ -221,6 +221,8 @@ class EditorServer:
                     q = self._query()
                     pin = q.get("screen", "")
                     runner.editor_seen(int(pin) if pin.isdecimal() else pin if pin.startswith("game:") else None)
+                    if q.get("draft"):
+                        runner.draft_seen()
                     jpg = runner.last_jpeg
                     return self._send(200, jpg, "image/jpeg") if jpg else self._send(204)
                 if path == "/api/thumb":
@@ -234,6 +236,12 @@ class EditorServer:
             def do_PUT(self):
                 if not self._allowed():
                     return self._send(403)
+                if urlparse(self.path).path == "/api/preview":
+                    try:
+                        runner.preview(normalize(self._body_json()))
+                    except ValueError:
+                        return self._json({"error": "JSON inválido"}, 400)
+                    return self._json({"ok": True})
                 if urlparse(self.path).path == "/api/config":
                     try:
                         new = self._body_json()
@@ -244,6 +252,7 @@ class EditorServer:
                         if self.headers.get("X-Version") != server.config_version():
                             return self._json({"error": "a configuração mudou em outro lugar. Recarregue a página."}, 409)
                         cfg = runner.store.replace(new)
+                        runner.preview(None)
                         return self._json({**cfg, "version": server.config_version()})
                 self._send(404)
 
@@ -264,6 +273,9 @@ class EditorServer:
             def do_DELETE(self):
                 if not self._allowed():
                     return self._send(403)
+                if urlparse(self.path).path == "/api/preview":
+                    runner.preview(None)
+                    return self._json({"ok": True})
                 if urlparse(self.path).path == "/api/media":
                     name = safe_media_name(self._query().get("name"))
                     p = MEDIA_DIR / name
@@ -312,6 +324,7 @@ class EditorServer:
                     "status": runner.status,
                     "connected": runner.display.connected,
                     "paused": runner.paused,
+                    "draft": runner.compositor.has_draft,
                     "current": runner.compositor.current_name,
                     "media": media,
                     "themes": THEMES,

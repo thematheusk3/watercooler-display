@@ -144,7 +144,13 @@ class Video:
             if fit == "cover":
                 scale *= self.bg.get("zoom", 1)
             nw, nh = max(2, round(w * scale)), max(2, round(h * scale))
-            img = fit_image(fr.to_image(width=nw, height=nh), fit, self.bg["color"], 1, *framing(self.bg)[1:])
+            img = fr.to_image(width=nw, height=nh)
+            if fit == "cover":
+                _, fx, fy = framing(self.bg)
+                x, y = int(max(0, nw - W) * fx), int(max(0, nh - H) * fy)
+                img = img.crop((x, y, x + W, y + H))
+            else:
+                img = fit_image(img, fit, self.bg["color"])
         return post(img, self.bg)
 
     def _advance(self, pos):

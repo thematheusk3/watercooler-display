@@ -57,7 +57,7 @@ Para voltar ao monitor antigo: `systemctl --user disable --now watercooler && sy
 - **Prévia ao vivo:** mostra exatamente o que vai para o display. Enquanto o editor está aberto,
   o display mostra a tela selecionada; desmarque a opção para seguir a rotação.
 
-Tudo é salvo automaticamente. Os arquivos enviados ficam em `%APPDATA%\WaterCoolerDisplay\media`.
+As mudanças aparecem no display na hora, mas só ficam gravadas ao clicar em **Salvar**. Fechar o editor sem salvar volta ao que estava. **Salvar como nova** mantém a tela original. O editor também funciona no celular. Os arquivos enviados ficam em `%APPDATA%\WaterCoolerDisplay\media`.
 
 O editor só aceita conexões do próprio PC (`127.0.0.1`) e exige a senha, que é o campo `token` de `editor.json` na pasta de configuração (mínimo de 6 caracteres; pare o app antes de trocar). O atalho já entra com ela. Dez senhas erradas bloqueiam o aparelho por 15 minutos. Com `--rede`, atende também a rede de casa e o Tailscale, sempre com a senha; o tráfego é HTTP, então use só em redes de confiança.
 A porta padrão é a 8765; se estiver ocupada, o app usa outra livre.

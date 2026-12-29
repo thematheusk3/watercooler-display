@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WaterCooler Display</title>
 <link rel="icon" href="data:,">
 <style>
@@ -90,7 +90,7 @@ input[type=range] { width: 100%; height: 26px; margin: 0; accent-color: var(--ac
 .colors label { display: flex; align-items: center; justify-content: space-between; font-size: 14px; min-height: 40px; }
 input[type=color] { width: 52px; height: 34px; padding: 2px; border: 1px solid var(--edge); border-radius: 8px; background: none; cursor: pointer; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.drop { display: block; border: 2px dashed var(--edge); border-radius: 10px; padding: 18px; text-align: center; cursor: pointer; }
+.field > .drop { display: block; border: 2px dashed var(--edge); border-radius: 10px; padding: 18px; text-align: center; cursor: pointer; }
 .drop:hover, .drop.over { border-color: var(--accent); background: var(--raised); }
 .drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -102,8 +102,46 @@ input[type=color] { width: 52px; height: 34px; padding: 2px; border: 1px solid v
   border-radius: 10px; font-weight: 600; display: flex; gap: 14px; align-items: center; z-index: 10; max-width: calc(100vw - 32px); }
 #toast button { min-height: 32px; background: #17142b; }
 #locked { max-width: 520px; margin: 16vh auto; padding: 24px; }
-@media (max-width: 1020px) { main { grid-template-columns: minmax(0, 1fr); padding: 16px; } .stage { position: static; } }
-@media (max-width: 480px) { header { padding: 12px 16px; } .device { border-width: 5px; } }
+#bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9; width: min(860px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; background: #2a2745; border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 14px 50px #000a; }
+#bar .what { flex: 1; min-width: 0; }
+#bar .what span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#bar .row { flex-wrap: nowrap; }
+button.main { background: var(--accent); border-color: var(--accent); color: #17142b; font-weight: 700; }
+button.main:hover { background: #ffc79f; }
+body.dirty main { padding-bottom: 130px; }
+body.dirty #toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
+.reel .new::after { content: "●"; color: var(--accent); font-size: 11px; margin-left: 2px; }
+dialog { max-width: min(480px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--edge); border-radius: 16px; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: #06050ecc; }
+dialog ul { margin: 12px 0 0; padding-left: 20px; }
+dialog .row { margin-top: 20px; justify-content: flex-end; }
+@media (max-width: 1020px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 0 16px 24px; gap: 14px; }
+  .stage { top: 0; z-index: 5; margin: 0 -16px; padding: 12px 16px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .device { max-width: 620px; margin: 0 auto; }
+  .device.drag { touch-action: pan-y; }
+  .caption { margin: 6px 4px 8px; }
+  .reel { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 3px 16px 6px; scrollbar-width: none; }
+  .reel li { flex: none; }
+}
+@media (max-width: 1020px) and (max-height: 560px) { .stage { position: static; } }
+@media (max-width: 600px) {
+  header { padding: 10px 16px; gap: 8px; } header h1 { font-size: 16px; } header .end { gap: 10px; flex: 1; min-width: 0; justify-content: flex-end; } .status { min-width: 0; } .status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav { order: 3; width: 100%; } nav button { flex: 1; padding: 6px 4px; font-size: 15px; }
+  .device { border-width: 5px; border-radius: 14px; } .caption #cap1 { display: none; } .caption:not(:has(#cap2:not(:empty))) { margin: 4px 0; }
+  .panel { padding: 16px; }
+  #bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  #bar .row button { flex: 1; padding: 6px 8px; }
+  body.dirty main { padding-bottom: 190px; } body.dirty #toast { bottom: calc(172px + env(safe-area-inset-bottom)); }
+  #toast { width: calc(100vw - 32px); justify-content: space-between; }
+  dialog .row { flex-direction: column-reverse; align-items: stretch; }
+}
+@media (pointer: coarse) {
+  button, select, input[type=text], input[type=password], input[type=number] { min-height: 44px; font-size: 16px; }
+  button.icon { min-width: 44px; } input[type=range] { height: 36px; touch-action: pan-y; } input[type=color] { width: 60px; height: 40px; }
+  .media { max-height: 280px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -133,6 +171,11 @@ input[type=color] { width: 52px; height: 34px; padding: 2px; border: 1px solid v
     <div id="side"></div>
   </main>
 </div>
+<div id="bar" role="region" aria-label="Alterações não salvas" hidden>
+  <div class="what"><strong>Alterações não salvas</strong><span class="hint" id="what" aria-live="polite"></span></div>
+  <div class="row"><button id="discard">Descartar</button><button id="asnew">Salvar como nova</button><button id="commit" class="main">Salvar</button></div>
+</div>
+<dialog id="ask" aria-labelledby="askt"></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 "use strict";
@@ -177,15 +220,93 @@ function toast(text, action, run) {
   t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, action ? 7000 : 4000);
 }
 
-let saveTimer, saving = Promise.resolve();
-function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    const body = JSON.stringify(cfg);
-    saving = saving.then(() => api("/api/config", { method: "PUT", body, headers: { "X-Version": st.version } })).then(r => { st.version = r.version; }).catch(e => toast("Não foi salvo: " + e.message));
-  }, 180);
+// ---- rascunho: o display mostra a edição ao vivo, mas só "Salvar" grava
+let base = new Map(), rest = "", draftTimer, sending = Promise.resolve(), busy = false;
+const PARTS = { name: "nome", type: "painéis", layout: "painéis", side: "painéis", cards: "painéis", clock_temps: "painéis", background: "fundo", style: "cores e fonte", duration: "tempo", enabled: "rotação" };
+const GENERAL = { rotate: "troca automática", shuffle: "ordem aleatória", brightness: "brilho", fps: "fluidez", fps_animated: "fluidez", screen_off_on_exit: "tela ao encerrar", game_mode: "jogos" };
+function general() {  // abrir um jogo no editor cria um ajuste em branco; isso não é uma mudança
+  const { screens, ...o } = structuredClone(cfg), ov = o.game_mode.overrides, empty = JSON.stringify(blank());
+  for (const k of Object.keys(ov).sort()) { const v = ov[k]; delete ov[k]; if (JSON.stringify(v) !== empty) ov[k] = v; }
+  return JSON.stringify(o);
 }
+function setBase() { base = new Map(cfg.screens.map(s => [s, JSON.stringify(s)])); rest = general(); }
+const isNew = s => !base.has(s);
+const isChanged = s => isNew(s) || base.get(s) !== JSON.stringify(s);
+function parts(s) {
+  const old = JSON.parse(base.get(s));
+  return [...new Set(Object.keys(PARTS).filter(k => JSON.stringify(old[k]) !== JSON.stringify(s[k])).map(k => PARTS[k]))];
+}
+function changes() {
+  const out = [], edited = cfg.screens.filter(s => !isNew(s) && isChanged(s)), gone = [...base.keys()].filter(s => !cfg.screens.includes(s));
+  const label = s => JSON.parse(base.get(s)).name;
+  for (const s of cfg.screens.filter(isNew)) out.push({ text: `Nova tela: ${s.name}` });
+  for (const s of gone) out.push({ text: `Excluir: ${label(s)}`, risky: true });
+  const same = edited.length > 2 && new Set(edited.map(s => parts(s).join(", "))).size === 1;
+  if (same) out.push({ text: `${edited.length} telas: ${parts(edited[0]).join(", ")}`, risky: parts(edited[0]).includes("fundo") });
+  else for (const s of edited) { const p = parts(s); out.push({ text: `${label(s)}: ${p.join(", ")}`, risky: p.includes("fundo") }); }
+  const order = l => l.filter(s => base.has(s) && cfg.screens.includes(s));
+  if (order([...base.keys()]).some((s, i) => s !== order(cfg.screens)[i])) out.push({ text: "Ordem das telas" });
+  const now = JSON.parse(general()), old = JSON.parse(rest);
+  out.push(...[...new Set(Object.keys(GENERAL).filter(k => JSON.stringify(now[k]) !== JSON.stringify(old[k])).map(k => GENERAL[k]))].map(t => ({ text: "Ajuste: " + t })));
+  return out;
+}
+let dirty = false;
+function bar() {
+  const c = changes(), s = cfg.screens[sel];
+  dirty = c.length > 0; $("#bar").hidden = !dirty; document.body.classList.toggle("dirty", dirty);
+  $("#what").textContent = c.slice(0, 3).map(x => x.text).join(" · ") + (c.length > 3 ? ` · e mais ${c.length - 3}` : "");
+  $("#asnew").hidden = view !== "screens" || isNew(s) || !isChanged(s) || cfg.screens.length >= st.options.max_screens;
+  document.querySelectorAll("#reel [data-i]").forEach(b => b.classList.toggle("new", isChanged(cfg.screens[b.dataset.i])));
+}
+function sendDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    sending = sending.then(() => dirty ? api("/api/preview", { method: "PUT", body: JSON.stringify(cfg) }) : api("/api/preview", { method: "DELETE" })).catch(() => {});
+  }, 120);
+}
+function changed() { bar(); sendDraft(); }
+function ask(title, text, items, buttons) {
+  const d = $("#ask"); $("#toast").hidden = true;
+  return new Promise(done => {
+    d.replaceChildren(h("h2", { id: "askt" }, title), h("p", { class: "hint" }, text), items.length ? h("ul", {}, items.map(t => h("li", {}, t))) : "",
+      h("div", { class: "row" }, buttons.map(([v, label, cls]) => h("button", { class: cls || "", onclick: () => d.close(v) }, label))));
+    d.returnValue = ""; d.onclose = () => done(d.returnValue); d.showModal();
+  });
+}
+async function commit() {
+  if (busy) return;
+  const c = changes(), risky = c.filter(x => x.risky);
+  if (risky.length) {
+    const v = await ask("Salvar por cima?", "Estas telas serão trocadas ou excluídas, e a versão atual será perdida:", risky.map(x => x.text),
+      [["", "Cancelar"], ...($("#asnew").hidden ? [] : [["new", "Salvar como nova"]]), ["ok", "Salvar por cima", "main"]]);
+    if (v === "new") return saveAsNew();
+    if (v !== "ok") return;
+  }
+  busy = true; $("#commit").disabled = true;
+  const body = JSON.stringify(cfg), snap = new Map(cfg.screens.map(s => [s, JSON.stringify(s)])), g = general();
+  try {
+    clearTimeout(draftTimer); await sending;
+    st.version = (await api("/api/config", { method: "PUT", body, headers: { "X-Version": st.version } })).version;
+    base = snap; rest = g; bar(); if (dirty) sendDraft(); toast("Alterações salvas.");
+  } catch (e) { toast("Não foi salvo: " + e.message); }
+  busy = false; $("#commit").disabled = false;
+}
+function saveAsNew() {  // devolve a tela original ao que era e guarda a edição como outra tela
+  const s = cfg.screens[sel], snap = base.get(s), orig = JSON.parse(snap);
+  const theme = s.background.type === "scene" && st.themes.find(t => t.scene === s.background.scene);
+  if (s.name === orig.name) s.name = theme && !cfg.screens.some(x => x.name === theme.name) ? theme.name : (s.name + " (nova)").slice(0, 40);
+  base = new Map([...base].map(([k, v]) => k === s ? [orig, v] : [k, v]));
+  cfg.screens.splice(sel, 1, orig, s); sel++; changed(); render(); return commit();
+}
+function discard() {
+  const before = [cfg, base, sel];
+  const saved = JSON.parse(rest); saved.screens = [...base.values()].map(v => JSON.parse(v));
+  cfg = saved; sel = Math.min(sel, cfg.screens.length - 1); setBase(); changed(); render();
+  const now = cfg;
+  toast("Alterações descartadas.", "Desfazer", () => { if (cfg !== now || busy) return; [cfg, base, sel] = before; changed(); render(); });
+}
+$("#commit").onclick = commit; $("#discard").onclick = discard; $("#asnew").onclick = saveAsNew;
+addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
 
 // ---- construção de elementos
 function h(tag, props = {}, ...kids) {
@@ -209,16 +330,16 @@ function slider(label, obj, key, min, max, step, fmt) {
   const id = "f" + ++uid, out = h("output", { for: id }, fmt(obj[key]));
   return h("div", { class: "field" }, h("label", { for: id }, label, out),
     h("input", { type: "range", id, min, max, step, value: obj[key], "data-key": key,
-      oninput: e => { obj[key] = +e.target.value; out.textContent = fmt(obj[key]); save(); } }));
+      oninput: e => { obj[key] = +e.target.value; out.textContent = fmt(obj[key]); changed(); } }));
 }
 function segment(label, options, value, pick, cls = "seg") {
   return h("div", { class: "field" }, h("div", { class: "lbl" }, label),
     h("div", { class: cls, role: "group", "aria-label": label },
-      Object.entries(options).map(([k, n]) => h("button", { "aria-pressed": String(k === value), onclick: () => { pick(k); save(); render(); } }, n))));
+      Object.entries(options).map(([k, n]) => h("button", { "aria-pressed": String(k === value), onclick: () => { pick(k); changed(); render(); } }, n))));
 }
 const toggle = (label, obj, key, after) => h("label", { class: "toggle" }, label,
-  h("input", { type: "checkbox", role: "switch", checked: !!obj[key], onchange: e => { obj[key] = e.target.checked; save(); after && after(); } }));
-const color = (label, obj, key) => h("label", {}, label, h("input", { type: "color", value: obj[key], oninput: e => { obj[key] = e.target.value; save(); tint(); } }));
+  h("input", { type: "checkbox", role: "switch", checked: !!obj[key], onchange: e => { obj[key] = e.target.checked; changed(); after && after(); } }));
+const color = (label, obj, key) => h("label", {}, label, h("input", { type: "color", value: obj[key], oninput: e => { obj[key] = e.target.value; changed(); tint(); } }));
 const clock = v => v < 60 ? v + " s" : Math.floor(v / 60) + " min" + (v % 60 ? ` ${v % 60} s` : "");
 const percent = v => Math.round(v * 100) + "%";
 const panel = (title, ...kids) => h("section", { class: "panel" }, h("h2", {}, title), ...kids);
@@ -229,7 +350,7 @@ async function upload(file, done) {
   toast("Enviando " + file.name + "…");
   try {
     const m = await api("/api/media", { method: "POST", body: file, headers: { "X-Filename": encodeURIComponent(file.name) } });
-    st.media.unshift({ ...m, size: file.size }); done(m); save(); render(); toast("Fundo aplicado.");
+    st.media.unshift({ ...m, size: file.size }); done(m); changed(); render(); toast("Fundo na prévia. Salve para manter.");
   } catch (e) { toast("O envio falhou: " + e.message); }
 }
 function mediaPicker(current, done) {
@@ -238,10 +359,13 @@ function mediaPicker(current, done) {
     ondragleave: () => drop.classList.remove("over"), ondrop: e => { e.preventDefault(); upload(e.dataTransfer.files[0], done); } },
     input, h("strong", {}, "Enviar imagem, GIF ou vídeo"), h("div", { class: "hint" }, "Clique ou arraste o arquivo para cá"));
   return h("div", { class: "field" }, drop, h("ul", { class: "media" }, st.media.map(m => h("li", {},
-    h("button", { "aria-pressed": String(m.name === current), title: m.name, onclick: () => { done(m); save(); render(); } }, `${m.name} (${NAMES.bg[m.kind]})`),
-    iconBtn("trash", "Apagar " + m.name, () => toast(`Apagar ${m.name} do disco?`, "Apagar", async () => {
+    h("button", { "aria-pressed": String(m.name === current), title: m.name, onclick: () => { done(m); changed(); render(); } }, `${m.name} (${NAMES.bg[m.kind]})`),
+    iconBtn("trash", "Apagar " + m.name, async () => {
+      const used = cfg.screens.filter(s => s.background.file === m.name).map(s => s.name);
+      if (await ask("Apagar o arquivo?", `${m.name} será apagado do disco. Isso vale na hora e não dá para desfazer.` + (used.length ? " Telas que usam este arquivo:" : ""), used,
+        [["", "Cancelar"], ["ok", "Apagar", "danger"]]) !== "ok") return;
       try { await api("/api/media?name=" + encodeURIComponent(m.name), { method: "DELETE" }); st.media = st.media.filter(x => x !== m); render(); }
-      catch (e) { toast(e.message); } }), { class: "danger" })))));
+      catch (e) { toast(e.message); } }, { class: "danger" })))));
 }
 
 // ---- telas
@@ -249,7 +373,7 @@ function screensView() {
   const s = cfg.screens[sel], bg = s.background, moving = ["image", "gif", "video"].includes(bg.type);
   const useMedia = m => Object.assign(bg, { type: m.kind, file: m.name });
   return [
-    panel("Tema", h("div", { class: "themes" }, st.themes.map(t => h("button", { class: "tile", title: t.desc,
+    panel("Trocar por um tema pronto", h("p", { class: "hint", style: "margin:-6px 0 12px" }, "Troca o fundo e as cores desta tela. Você vê no display antes de salvar."), h("div", { class: "themes" }, st.themes.map(t => h("button", { class: "tile", title: t.desc,
       "aria-pressed": String(bg.type === "scene" && bg.scene === t.scene), onclick: () => applyTheme(t) },
       h("img", { src: withToken("/api/theme.jpg?id=" + t.id), alt: "", loading: "lazy" }), h("span", {}, t.name))))),
     panel("Fundo",
@@ -270,13 +394,13 @@ function screensView() {
       s.type === "clock" ? toggle("Mostrar temperaturas", s, "clock_temps") : null),
     s.type === "media" ? null : panel("Aparência", styleFields(s.style)),
     panel("Esta tela",
-      h("div", {}, h("label", { for: "nm" }, "Nome"), h("input", { type: "text", id: "nm", maxlength: 40, value: s.name, oninput: e => { s.name = e.target.value; save(); reel(); } })),
+      h("div", {}, h("label", { for: "nm" }, "Nome"), h("input", { type: "text", id: "nm", maxlength: 40, value: s.name, oninput: e => { s.name = e.target.value; changed(); reel(); } })),
       slider("Tempo no display", s, "duration", 10, 3600, 10, clock),
       toggle("Incluir na troca automática", s, "enabled", reel),
       h("div", { class: "row", style: "margin-top:12px" },
         iconBtn("up", "Mover para antes", () => move(-1), { disabled: !sel }),
         iconBtn("down", "Mover para depois", () => move(1), { disabled: sel === cfg.screens.length - 1 }),
-        iconBtn("copy", "Duplicar tela", () => { const c = structuredClone(s); c.name = (s.name + " (cópia)").slice(0, 40); cfg.screens.splice(++sel, 0, c); save(); render(); }, { disabled: cfg.screens.length >= st.options.max_screens }),
+        iconBtn("copy", "Duplicar tela", () => { const c = structuredClone(s); c.name = (s.name + " (cópia)").slice(0, 40); cfg.screens.splice(++sel, 0, c); changed(); render(); }, { disabled: cfg.screens.length >= st.options.max_screens }),
         h("button", { class: "danger", disabled: cfg.screens.length < 2, onclick: removeScreen }, "Excluir tela"))),
   ];
 }
@@ -290,19 +414,19 @@ function applyTheme(t) {
   const s = cfg.screens[sel], before = structuredClone(s), known = st.themes.some(x => x.name === s.name);
   Object.assign(s, { type: "dashboard", layout: t.layout, side: t.side, name: known ? t.name : s.name });
   Object.assign(s.background, { type: "scene", scene: t.scene, dim: 0, blur: 0 }); Object.assign(s.style, t.style);
-  save(); render(); toast(`Tema ${t.name} aplicado.`, "Desfazer", () => { const i = cfg.screens.indexOf(s); if (i >= 0) { cfg.screens[i] = before; save(); render(); } });
+  changed(); render(); toast(`${t.name} na prévia.`, "Desfazer", () => { Object.assign(s, before); changed(); render(); });
 }
-function move(d) { const [s] = cfg.screens.splice(sel, 1); sel += d; cfg.screens.splice(sel, 0, s); save(); render(); }
+function move(d) { const [s] = cfg.screens.splice(sel, 1); sel += d; cfg.screens.splice(sel, 0, s); changed(); render(); }
 function removeScreen() {
-  const at = sel, [s] = cfg.screens.splice(sel, 1); sel = Math.min(sel, cfg.screens.length - 1); save(); render();
-  toast(`${s.name} foi excluída.`, "Desfazer", () => { cfg.screens.splice(at, 0, s); sel = at; view = "screens"; save(); render(); });
+  const at = sel, [s] = cfg.screens.splice(sel, 1); sel = Math.min(sel, cfg.screens.length - 1); changed(); render();
+  toast(`${s.name} saiu da lista. Salve para confirmar.`, "Desfazer", () => { cfg.screens.splice(at, 0, s); sel = at; view = "screens"; changed(); render(); });
 }
 function addScreen() {
   const used = cfg.screens.map(s => s.background.scene), t = st.themes.find(t => !used.includes(t.scene)) || st.themes[0];
   const s = structuredClone(cfg.screens[sel]); s.name = "Nova tela"; s.enabled = true;
   s.type = "dashboard"; s.layout = t.layout; s.side = t.side;
   Object.assign(s.background, { type: "scene", scene: t.scene, dim: 0, blur: 0 }); Object.assign(s.style, t.style);
-  cfg.screens.push(s); sel = cfg.screens.length - 1; save(); render();
+  cfg.screens.push(s); sel = cfg.screens.length - 1; changed(); render();
 }
 
 // ---- jogos
@@ -329,18 +453,18 @@ function gamesView() {
     })) : h("p", { class: "hint" }, "Nenhum jogo da Steam encontrado. Cadastre um abaixo.")),
     cur ? panel(cur.name,
       h("p", { class: "hint" }, own.file ? "Usando o seu arquivo: " + own.file : "Usando a arte da Steam. Envie um arquivo para trocar."),
-      own.file ? h("button", { style: "margin-top:10px", onclick: () => { own.file = ""; save(); render(); } }, "Voltar para a arte da Steam") : null,
+      own.file ? h("button", { style: "margin-top:10px", onclick: () => { own.file = ""; changed(); render(); } }, "Voltar para a arte da Steam") : null,
       mediaPicker(own.file, m => own.file = m.name),
       slider("Zoom", own, "zoom", 1, 4, .05, v => v.toFixed(2) + "×"), slider("Posição horizontal", own, "focus_x", 0, 1, .01, percent), slider("Posição vertical", own, "focus_y", 0, 1, .01, percent),
       h("div", { class: "field" }, toggle("Cores tiradas da arte", { auto: !own.accent && !own.accent2 }, "auto", () => {
-        if (own.accent || own.accent2) own.accent = own.accent2 = ""; else { own.accent = "#ffb27a"; own.accent2 = "#8fdcff"; } save(); render(); })),
+        if (own.accent || own.accent2) own.accent = own.accent2 = ""; else { own.accent = "#ffb27a"; own.accent2 = "#8fdcff"; } changed(); render(); })),
       own.accent || own.accent2 ? h("div", { class: "colors" }, color("CPU", own, "accent"), color("GPU", own, "accent2")) : null,
-      cur.custom ? h("button", { class: "danger", style: "margin-top:14px", onclick: () => { g.custom = g.custom.filter(c => "custom:" + c.process !== cur.key); delete g.overrides[cur.key]; save(); render(); } }, "Remover jogo") : null) : null,
+      cur.custom ? h("button", { class: "danger", style: "margin-top:14px", onclick: () => { g.custom = g.custom.filter(c => "custom:" + c.process !== cur.key); delete g.overrides[cur.key]; changed(); render(); } }, "Remover jogo") : null) : null,
     panel("Jogo fora da Steam", h("p", { class: "hint" }, "Informe o nome exato do programa que aparece no monitor do sistema quando o jogo está aberto."),
       h("form", { onsubmit: e => { e.preventDefault(); const p = proc.value.trim();
           if (!p) { proc.focus(); return toast("Informe o nome do programa."); }
           if (g.custom.some(c => c.process === p)) return toast("Esse programa já está cadastrado.");
-          g.custom.push({ process: p, name: name.value.trim() || p }); game = "custom:" + p; save(); render(); } },
+          g.custom.push({ process: p, name: name.value.trim() || p }); game = "custom:" + p; changed(); render(); } },
         h("div", { class: "field" }, h("label", { for: "gp" }, "Nome do programa"), proc),
         h("div", { class: "field" }, h("label", { for: "gn" }, "Nome do jogo"), name),
         h("button", { style: "margin-top:14px" }, "Cadastrar jogo"))),
@@ -350,14 +474,14 @@ function gamesView() {
 function rotationView() {
   const on = cfg.screens.filter(s => s.enabled).length, times = new Set(cfg.screens.map(s => s.duration));
   const all = { get duration() { return cfg.screens[0].duration; }, set duration(v) { cfg.screens.forEach(s => s.duration = v); } };
-  const setAll = v => { cfg.screens.forEach(s => s.enabled = v); save(); render(); };
+  const setAll = v => { cfg.screens.forEach(s => s.enabled = v); changed(); render(); };
   return [panel("Troca automática", toggle("Trocar de tela automaticamente", cfg, "rotate"), toggle("Ordem aleatória", cfg, "shuffle"),
       slider("Trocar a cada", all, "duration", 10, 3600, 10, clock),
       h("p", { class: "hint" }, times.size > 1 ? "Hoje as telas têm tempos diferentes. Mover o controle iguala todas." : "Vale para todas as telas. Para mudar só uma, use a aba Telas."),
-      h("button", { style: "margin-top:12px", onclick: async () => { try { await saving; await api("/api/next", { method: "POST" }); } catch (e) { toast(e.message); } } }, "Mostrar a próxima agora")),
+      h("button", { style: "margin-top:12px", onclick: async () => { try { clearTimeout(draftTimer); await sending; await api("/api/next", { method: "POST" }); } catch (e) { toast(e.message); } } }, "Mostrar a próxima agora")),
     panel("Telas que entram na troca", h("p", { class: "hint" }, `${on} de ${cfg.screens.length} escolhidas. ` + (on ? "Clique para incluir ou tirar." : "Sem nenhuma escolhida, o display mostra só a primeira.")),
       h("div", { class: "row", style: "margin:12px 0" }, h("button", { onclick: () => setAll(true) }, "Marcar todas"), h("button", { onclick: () => setAll(false) }, "Desmarcar todas")),
-      h("div", { class: "chips" }, cfg.screens.map(s => h("button", { "aria-pressed": String(s.enabled), onclick: () => { s.enabled = !s.enabled; save(); render(); } }, (s.enabled ? "✓ " : "") + s.name))))];
+      h("div", { class: "chips" }, cfg.screens.map(s => h("button", { "aria-pressed": String(s.enabled), onclick: () => { s.enabled = !s.enabled; changed(); render(); } }, (s.enabled ? "✓ " : "") + s.name))))];
 }
 
 const generalView = () => [panel("Display", slider("Brilho", cfg, "brightness", 5, 100, 1, v => v + "%"), toggle("Apagar a tela ao encerrar o app", cfg, "screen_off_on_exit")),
@@ -370,10 +494,13 @@ function tint() {
   document.documentElement.style.setProperty("--accent", s.style.cpu_accent);
 }
 function reel() {
+  const left = $("#reel ul") ? $("#reel ul").scrollLeft : 0;
   $("#reel").replaceChildren(view !== "screens" ? "" : h("ul", { class: "reel", "aria-label": "Telas" }, cfg.screens.map((s, i) => h("li", {},
-    h("button", { "aria-pressed": String(i === sel), onclick: () => { sel = i; render(); } },
+    h("button", { "data-i": i, "aria-pressed": String(i === sel), onclick: () => { sel = i; render(); } },
       h("i", { class: "sw", style: `background:linear-gradient(90deg,${s.style.cpu_accent},${s.style.gpu_accent})` }), h("span", { class: s.enabled ? "" : "off" }, s.name)))),
     h("li", {}, h("button", { onclick: addScreen, disabled: cfg.screens.length >= st.options.max_screens }, icon("plus"), "Nova tela"))));
+  const ul = $("#reel ul"), on = ul && ul.querySelector("[aria-pressed=true]");
+  if (on) { ul.scrollLeft = left; const a = on.getBoundingClientRect(), b = ul.getBoundingClientRect(); if (a.left < b.left + 16 || a.right > b.right - 16) ul.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }
 }
 const draggable = () => view === "screens" ? (b => ["image", "gif", "video"].includes(b.type) && b.fit === "cover" ? b : null)(cfg.screens[sel].background) : view === "games" ? cfg.game_mode.overrides[game] || null : null;
 function render() {
@@ -382,8 +509,8 @@ function render() {
   $("#side").replaceChildren(...{ screens: screensView, rotation: rotationView, games: gamesView, general: generalView }[view]().filter(Boolean));
   reel(); tint();
   $("#device").classList.toggle("drag", !!draggable());
-  $("#cap2").textContent = draggable() ? "Arraste a prévia para enquadrar" : "";
-  scrollTo(0, y);
+  $("#cap2").textContent = draggable() ? matchMedia("(pointer: coarse)").matches ? "Arraste para os lados para enquadrar" : "Arraste a prévia para enquadrar" : "";
+  bar(); scrollTo(0, y);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
 $("#pause").onclick = async () => { try { st.paused = (await api("/api/pause", { method: "POST", body: JSON.stringify({ paused: !st.paused }) })).paused; head(); } catch (e) { toast(e.message); } };
@@ -395,7 +522,7 @@ $("#device").onpointermove = e => {
   const r = e.currentTarget.getBoundingClientRect(), lim = v => Math.min(1, Math.max(0, v));
   grab.o.focus_x = lim(grab.fx - (e.clientX - grab.x) / r.width); grab.o.focus_y = lim(grab.fy - (e.clientY - grab.y) / r.height);
   for (const k of ["focus_x", "focus_y"]) { const i = document.querySelector(`[data-key=${k}]`); if (i) { i.value = grab.o[k]; i.parentNode.querySelector("output").textContent = percent(grab.o[k]); } }
-  save();
+  changed();
 };
 $("#device").onpointerup = $("#device").onpointercancel = () => grab = null;
 
@@ -410,7 +537,7 @@ async function live() {
   if (!document.hidden) {
     try {
       const pin = view === "screens" ? sel : view === "games" && game ? "game:" + game : "";
-      const r = await fetch("/api/live.jpg?screen=" + encodeURIComponent(pin), { headers: { "X-Token": token } });
+      const r = await fetch("/api/live.jpg?screen=" + encodeURIComponent(pin) + (dirty ? "&draft=1" : ""), { headers: { "X-Token": token } });
       if (r.status === 200) {
         const next = URL.createObjectURL(await r.blob()), im = $("#live");
         im.src = next; im.hidden = false; $("#device .empty").hidden = true; await im.decode().catch(() => {}); if (url) URL.revokeObjectURL(url); url = next;
@@ -424,6 +551,7 @@ async function poll() {
     try {
       const n = await api("/api/state"), was = st.running && st.running.key;
       for (const k of ["status", "connected", "paused", "running", "games"]) st[k] = n[k];
+      if (dirty && !n.draft) sendDraft();  // voltou de outra aba ou da tela bloqueada
       head(); if (view === "games" && was !== (st.running && st.running.key)) render();
     } catch { $("#status").classList.remove("on"); $("#status").lastChild.textContent = "O app não está respondendo"; }
   }
@@ -432,7 +560,7 @@ async function poll() {
 (async () => {
   if (!token) return lock();
   try { st = await api("/api/state"); } catch (e) { if ($("#locked").hidden) { $("#locked").hidden = false; $("#login").hidden = true; $("#locked h1").textContent = "O app não respondeu"; $("#locked p").textContent = "Verifique se o serviço está ligado e recarregue a página."; } return; }
-  cfg = st.config; $("#app").hidden = false; render(); head(); live(); poll();
+  cfg = st.config; setBase(); $("#app").hidden = false; render(); head(); live(); poll();
 })();
 </script>
 </body>

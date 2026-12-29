@@ -13,6 +13,7 @@ CONFIG_DIR = Path(os.environ.get("APPDATA") or os.environ.get("XDG_CONFIG_HOME")
 CONFIG_FILE = CONFIG_DIR / "config.json"
 MEDIA_DIR = CONFIG_DIR / "media"
 
+MAX_SCREENS = 60
 SCREEN_TYPES = ("dashboard", "clock", "media")
 LAYOUTS = ("side", "strip", "cards")
 SIDES = ("left", "right")
@@ -175,9 +176,10 @@ def normalize(cfg):
         "fps": _num(cfg.get("fps"), 5, 1, 30, int),
         "fps_animated": _num(cfg.get("fps_animated"), 15, 1, 30, int),
         "rotate": bool(cfg.get("rotate", True)),
+        "shuffle": bool(cfg.get("shuffle", False)),
         "screen_off_on_exit": bool(cfg.get("screen_off_on_exit", True)),
         "game_mode": normalize_game_mode(cfg.get("game_mode")),
-        "screens": screens[:20],
+        "screens": screens[:MAX_SCREENS],
     }
 
 

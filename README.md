@@ -1,6 +1,11 @@
 # WaterCooler Display
 
-App leve de bandeja para o display 960×480 do watercooler, com editor visual.
+App leve para o display do water cooler **Jungle Leopard Pro Flow 240** (tela de **5,5 polegadas, 960×480**), com editor visual no navegador.
+
+> **Testado somente no Arch Linux**, com esse modelo. Há suporte a Windows no código, mas a versão atual não foi testada nele, nem em outras distribuições ou modelos.
+
+Projeto independente, sem vínculo com a Jungle Leopard.
+
 Substitui o Jungle Leopard Display. Detalhes do protocolo em [PROTOCOLO.md](PROTOCOLO.md).
 
 ![Temas](docs/temas.jpg)
@@ -41,7 +46,7 @@ Para voltar ao monitor antigo: `systemctl --user disable --now watercooler && sy
 ## Editor
 
 - **Telas:** crie quantas quiser e reordene, duplique, ative ou desative cada uma.
-  Com **Alternar telas automaticamente**, elas trocam conforme a duração de cada uma.
+  Na aba **Rotação** você escolhe quais entram na troca automática, o tempo e a ordem (em sequência ou aleatória, sem repetir até todas aparecerem).
   - *Sensores:* cards de CPU, GPU, memória, rede e relógio. Cada card pode ser ligado ou desligado.
   - *Relógio:* relógio grande, com temperaturas opcionais.
   - *Só mídia:* só o fundo.
@@ -54,7 +59,7 @@ Para voltar ao monitor antigo: `systemctl --user disable --now watercooler && sy
 
 Tudo é salvo automaticamente. Os arquivos enviados ficam em `%APPDATA%\WaterCoolerDisplay\media`.
 
-O editor só aceita conexões do próprio PC (`127.0.0.1`) e exige o token do link aberto pela bandeja.
+O editor só aceita conexões do próprio PC (`127.0.0.1`) e exige a senha, que é o campo `token` de `editor.json` na pasta de configuração (mínimo de 6 caracteres; pare o app antes de trocar). O atalho já entra com ela. Dez senhas erradas bloqueiam o aparelho por 15 minutos. Com `--rede`, atende também a rede de casa e o Tailscale, sempre com a senha; o tráfego é HTTP, então use só em redes de confiança.
 A porta padrão é a 8765; se estiver ocupada, o app usa outra livre.
 
 ## Requisitos

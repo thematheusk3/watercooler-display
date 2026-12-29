@@ -1,11 +1,14 @@
-"""Servidor local do editor (só 127.0.0.1, protegido por token)."""
+"""Servidor do editor, protegido por token. Só 127.0.0.1, a não ser que o app rode com --rede."""
 import io
+import ipaddress
 import json
 import logging
 import os
 import re
 import secrets
+import socket
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -13,7 +16,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from PIL import Image
 
 from . import backgrounds, games
-from .config import (BG_TYPES, CARDS, CONFIG_DIR, FITS, FONTS, LAYOUTS, MEDIA_DIR, SCENE_KEYS, SCREEN_TYPES,
+from .config import (BG_TYPES, CARDS, CONFIG_DIR, FITS, FONTS, LAYOUTS, MAX_SCREENS, MEDIA_DIR, SCENE_KEYS, SCREEN_TYPES,
                      media_kind, normalize_screen, safe_media_name)
 from .dashboard import render_overlay
 from .themes import THEMES, theme_screen
@@ -22,6 +25,26 @@ log = logging.getLogger("watercooler")
 STATIC = Path(__file__).parent / "static"
 SESSION_FILE = CONFIG_DIR / "editor.json"  # porta e token, legível só pelo dono
 MAX_UPLOAD = 2 * 1024 ** 3
+MIN_PASSWORD = 6  # o "token" de editor.json pode ser uma senha escolhida pelo dono
+MAX_WRONG, WRONG_WINDOW = 10, 15 * 60  # senhas erradas diferentes por endereço; janela em segundos
+# Com --rede: loopback, redes de casa e Tailscale. O resto é recusado mesmo com token.
+NETWORKS = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")]
+
+
+def private_ip(text):
+    try:
+        ip = ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return any(ip in n for n in NETWORKS)
+
+
+def host_ok(host, lan):
+    """Endereços aceitos no cabeçalho Host; recusar os outros evita DNS rebinding."""
+    host = host.lower()
+    if host in ("127.0.0.1", "localhost"):
+        return True
+    return lan and (private_ip(host) or host == socket.gethostname().lower() or host.endswith(".ts.net"))
 
 
 def unique_media_name(original):
@@ -38,7 +61,7 @@ def saved_token():
     """Mantém o mesmo token entre reinícios, para o editor aberto continuar funcionando."""
     try:
         tok = json.loads(SESSION_FILE.read_text(encoding="utf-8"))["token"]
-        if isinstance(tok, str) and len(tok) >= 20:
+        if isinstance(tok, str) and len(tok) >= MIN_PASSWORD:
             return tok
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -54,15 +77,21 @@ def jpeg(img, width):
 
 
 class EditorServer:
-    def __init__(self, runner, port=8765):
+    def __init__(self, runner, port=8765, lan=False):
         self.runner = runner
+        self.lan = lan
+        bind = "0.0.0.0" if lan else "127.0.0.1"
         self.token = saved_token()
         self._thumbs = {}
+        self._boot = secrets.token_hex(4)
+        self._wrong = {}  # endereço -> (início, senhas erradas diferentes)
+        self._wrong_lock = threading.Lock()
+        self.save_lock = threading.Lock()
         handler = self._make_handler()
         try:
-            self.httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+            self.httpd = ThreadingHTTPServer((bind, port), handler)
         except OSError:
-            self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            self.httpd = ThreadingHTTPServer((bind, 0), handler)
         self.port = self.httpd.server_address[1]
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True, name="editor")
 
@@ -80,6 +109,31 @@ class EditorServer:
 
     def stop(self):
         self.httpd.shutdown()
+
+    def config_version(self):
+        return f"{self._boot}-{self.runner.store.version}"
+
+    def check_password(self, ip, given):
+        """Confere a senha e bloqueia por um tempo o endereço que tenta muitas senhas diferentes.
+
+        Repetir a mesma senha errada conta uma vez só: um editor antigo aberto não bloqueia o aparelho.
+        """
+        if not given:
+            return False
+        with self._wrong_lock:
+            start, tried = self._wrong.get(ip, (time.monotonic(), set()))
+            if time.monotonic() - start > WRONG_WINDOW:
+                self._wrong.pop(ip, None)
+                start, tried = time.monotonic(), set()
+            if len(tried) >= MAX_WRONG:
+                return False
+            if secrets.compare_digest(given.encode("utf-8", "replace"), self.token.encode("utf-8")):
+                return True
+            tried.add(given)
+            self._wrong[ip] = (start, tried)
+            if len(tried) == MAX_WRONG:
+                log.warning("Editor: %s bloqueado por %d min (senhas erradas)", ip, WRONG_WINDOW // 60)
+            return False
 
     def theme_thumb(self, theme_id):
         """Miniatura real do tema, com os sensores do momento (guardada em memória)."""
@@ -130,12 +184,12 @@ class EditorServer:
 
             def _allowed(self, need_token=True):
                 host = (self.headers.get("Host") or "").split(":")[0]
-                if host not in ("127.0.0.1", "localhost"):
-                    return False  # evita DNS rebinding
+                if not private_ip(self.client_address[0]) or not host_ok(host, server.lan):
+                    return False
                 if not need_token:
                     return True
                 tok = self.headers.get("X-Token") or self._query().get("t", "")
-                return secrets.compare_digest(tok, server.token)
+                return server.check_password(self.client_address[0], tok)
 
             def _body_json(self):
                 n = int(self.headers.get("Content-Length") or 0)
@@ -182,10 +236,15 @@ class EditorServer:
                     return self._send(403)
                 if urlparse(self.path).path == "/api/config":
                     try:
-                        cfg = runner.store.replace(self._body_json())
+                        new = self._body_json()
                     except ValueError:
                         return self._json({"error": "JSON inválido"}, 400)
-                    return self._json(cfg)
+                    with server.save_lock:
+                        # uma aba antiga não pode gravar por cima do que mudou em outro lugar
+                        if self.headers.get("X-Version") != server.config_version():
+                            return self._json({"error": "a configuração mudou em outro lugar. Recarregue a página."}, 409)
+                        cfg = runner.store.replace(new)
+                        return self._json({**cfg, "version": server.config_version()})
                 self._send(404)
 
             def do_POST(self):
@@ -248,6 +307,7 @@ class EditorServer:
                         if kind and p.is_file() and not p.name.startswith("."):
                             media.append({"name": p.name, "kind": kind, "size": p.stat().st_size})
                 return {
+                    "version": server.config_version(),
                     "config": runner.store.get(),
                     "status": runner.status,
                     "connected": runner.display.connected,
@@ -257,7 +317,7 @@ class EditorServer:
                     "themes": THEMES,
                     "games": [{"key": k, "name": n} for k, n in runner.watcher.names.items()],
                     "running": runner.watcher.current,
-                    "options": {"screen_types": SCREEN_TYPES, "layouts": LAYOUTS, "scenes": SCENE_KEYS, "bg_types": BG_TYPES, "fits": FITS,
+                    "options": {"max_screens": MAX_SCREENS, "screen_types": SCREEN_TYPES, "layouts": LAYOUTS, "scenes": SCENE_KEYS, "bg_types": BG_TYPES, "fits": FITS,
                                 "fonts": FONTS, "cards": CARDS},
                 }
 

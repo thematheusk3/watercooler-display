@@ -1,6 +1,7 @@
 """Junta fundo + camada de informação, alterna as telas e troca para o tema do jogo aberto."""
 import json
 import logging
+import random
 import time
 
 from . import backgrounds
@@ -21,6 +22,7 @@ class Compositor:
         self._version = -1
         self.cfg = None
         self.index = 0
+        self._bag = []        # telas que faltam mostrar nesta volta do modo aleatório
         self.started = time.time()
         self._bg = None       # (chave, fundo, início)
         self._overlay = None  # (id da tela, instante, imagem)
@@ -36,8 +38,12 @@ class Compositor:
     def _sync(self):
         if self.store.version == self._version and self.cfg:
             return
+        first = self.cfg is None
         self._version = self.store.version
         self.cfg = self.store.get()
+        self._bag = []
+        if first and self.cfg["rotate"] and self.cfg["shuffle"]:
+            self.index = random.choice(self._enabled())
         self._overlay = None
         self._games.clear()
         if self.index >= len(self.cfg["screens"]):
@@ -56,8 +62,19 @@ class Compositor:
     def next_screen(self):
         self._sync()
         enabled = self._enabled()
+        if self.cfg["shuffle"]:
+            self.index, self.started = self._draw(enabled), time.time()
+            return
         pos = enabled.index(self.index) if self.index in enabled else -1
         self.index, self.started = enabled[(pos + 1) % len(enabled)], time.time()
+
+    def _draw(self, enabled):
+        """Sorteia sem repetir: todas as telas ativas aparecem antes de alguma voltar."""
+        if not self._bag:
+            self._bag = random.sample(enabled, len(enabled))
+            if len(enabled) > 1 and self._bag[-1] == self.index:
+                self._bag.reverse()  # não mostra a mesma tela duas vezes seguidas
+        return self._bag.pop()
 
     # ---- escolha da tela ---------------------------------------------------
     def _game(self, game):

@@ -248,6 +248,7 @@ def main(argv=None):
     ap.add_argument("--open", action="store_true", help="abre o editor do app que já está rodando")
     ap.add_argument("--console", action="store_true", help="roda sem ícone na bandeja (padrão no Linux)")
     ap.add_argument("--port", type=int, default=8765, help="porta do editor (padrão 8765)")
+    ap.add_argument("--rede", action="store_true", help="atende também a rede de casa e o Tailscale (continua pedindo o token)")
     args = ap.parse_args(argv)
 
     if args.open:
@@ -274,7 +275,7 @@ def main(argv=None):
         return
 
     runner = Runner(store)
-    editor = EditorServer(runner, args.port).start()
+    editor = EditorServer(runner, args.port, lan=args.rede).start()
     if headless:
         done = threading.Event()
         for sig in (signal.SIGINT, signal.SIGTERM):
